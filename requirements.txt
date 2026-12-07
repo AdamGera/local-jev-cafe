@@ -1,0 +1,7 @@
+fastapi==0.165.2
+uvicorn==0.55.0
+websockets==17.4
+numpy==2.5.5
+huggingface-hub==2.6.0
+mlx-vlm==0.8.3
+silero-vad-lite==0.4.0

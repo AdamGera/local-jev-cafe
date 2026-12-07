@@ -1,0 +1,42 @@
+# Local credentials and account state
+.env
+.env.*
+!.env.example
+.netrc
+.npmrc.local
+*.pem
+*.key
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Checkpoints and model caches
+.cache/
+models/
+checkpoints/
+*.safetensors
+*.gguf
+*.onnx
+
+# JavaScript and generated build directories
+node_modules/
+dist/
+build/
+.remotion/
+
+# Local workspace state
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# Keep intentional demo audio and video in version control.
