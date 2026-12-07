@@ -1,20 +1,18 @@
 # Local Jev Cafe
 
+[![Watch the 40-second Local Jev Cafe demo](static/film-poster.jpg)](demo/local-jev-cafe.mp4)
+
+The same iced oat latte, twice. The English narrator orders first, then hands the mic to a Lebanese Arabic speaker. Follow the words, the waveform, and the cup as it comes together.
+
+[**Watch the 40-second demo**](demo/local-jev-cafe.mp4) · [How we made it](demo/README.md)
+
 ## A coffee menu you can talk to.
 
 Say “latte.” Say “iced.” Say “oat milk.” Each time you speak, the cup on screen changes. If you change your mind, say “Go back.” When you’re ready for another, say “Build another cup.” The café takes orders in English and Arabic, and every choice is a button, too.
 
 The whole thing runs on an Apple Silicon Mac. **No per-order API bill.** You’ll have to make the actual coffee yourself.
 
-<img src="static/illustrations/latte-iced.png" width="250" alt="Hand-drawn iced latte from the Local Jev Cafe menu">
-
-## Here’s what that sounds like.
-
-The same iced oat latte, twice. The English narrator orders first, then hands the mic to a Lebanese Arabic speaker. Follow the words, the waveform, and the cup as it comes together.
-
-[Run the interactive walkthrough](demo/README.md) · [Watch or download the video](demo/local-jev-cafe.mp4)
-
-The walkthrough uses voices made with ElevenLabs. Want to see how the model handles those same recordings? Start the café, put FFmpeg on your `PATH`, and run `.venv/bin/python demo/replay.py`. [Live replay script](demo/replay.py)
+The film uses voices made with ElevenLabs. Want to see how the model handles those same recordings? Start the café, put FFmpeg on your `PATH`, and run `.venv/bin/python demo/replay.py`. [Live replay script](demo/replay.py)
 
 ## Give local models the first shot.
 
@@ -38,7 +36,7 @@ python3.12 -m venv .venv
 ./run.sh
 ```
 
-The first run downloads and caches the pinned Jev-Tiny checkpoint from Hugging Face. Once the server is ready, open the café, choose a language, and press the mic. Speak one choice at a time as each screen appears. [Open Local Jev Cafe](http://127.0.0.1:8765/)
+The first run downloads and caches the pinned Jev-Tiny checkpoint from Hugging Face. Once the server is ready, open the café, choose a language, and press the mic. Speak one choice at a time as each screen appears. Use the question mark in the header to watch the film. [Open Local Jev Cafe](http://127.0.0.1:8765/)
 
 ## Poke around.
 

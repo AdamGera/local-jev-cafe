@@ -41,8 +41,8 @@ The suite exercises every valid recipe in both languages and uses controlled sco
 
 For a browser smoke test, choose a language and build a cup with the mic. Try an iced drink with a milk choice, use Back or Undo, then say “Build another cup” in English or “حضّر كوبًا آخر” in Arabic from the finished screen. Confirm the new order starts in the same language, then repeat with buttons. Test low-confidence or unrelated speech when changing prompts. Test microphone access through localhost or HTTPS.
 
-## Host the app or publish the walkthrough
+## Host the app
 
 Use `./run.sh` on the Apple Silicon host for the voice café. If another device should use it, put the app behind an HTTPS reverse proxy that forwards the same-origin `/ws` upgrade. The microphone recordings then travel from that device to your Mac. The experiment has no account system, and its default loopback binding is suitable for trying it on one machine. Review the [checkpoint terms](third-party.md) before adopting it commercially.
 
-The standalone [browser walkthrough](../demo/README.md) is a static site. Its optional **Publish walkthrough** workflow builds it with the committed npm lockfile and sends the static output to GitHub Pages. In your fork or repository, set **Settings → Pages → Source** to **GitHub Actions**, then run **Publish walkthrough** from the **Actions** tab. The workflow reports the site URL. GitHub Pages can serve the walkthrough without a microphone or model. To run the voice café, use the Python launcher above.
+The question mark in the header opens the [40-second demo](../demo/local-jev-cafe.mp4). Keep the MP4 with the checkout when hosting the app. See the [film guide](../demo/README.md) for the animation source, replay, and render commands.

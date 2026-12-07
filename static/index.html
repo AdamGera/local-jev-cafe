@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#0f1812">
   <title>Local Jev Cafe</title>
   <link rel="preload" href="/static/fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/static/cafe.css?v=7">
-  <script type="module" src="/static/cafe.js?v=7"></script>
+  <link rel="stylesheet" href="/static/cafe.css?v=9">
+  <script type="module" src="/static/cafe.js?v=8"></script>
 </head>
 <body>
   <div class="page">
@@ -22,6 +22,12 @@
           <span id="cup-jump-label"></span>
         </button>
         <button id="language-button" class="outline header-language" type="button" hidden></button>
+        <div class="film-help">
+          <button id="film-open" class="film-open" type="button" aria-label="Watch how it works" aria-haspopup="dialog" aria-controls="film-dialog">
+            <span aria-hidden="true">?</span>
+          </button>
+          <span id="film-tip" class="film-tip" aria-hidden="true">How does it work?</span>
+        </div>
       </div>
     </header>
     <main class="workbench" id="workbench">
@@ -66,6 +72,17 @@
       <button id="dev-open" class="text-button" type="button" aria-haspopup="dialog" aria-controls="dev-dialog">How does it work?</button>
     </footer>
   </div>
+  <dialog class="film-dialog" id="film-dialog" aria-labelledby="film-title">
+    <header class="film-header">
+      <h2 id="film-title">How does it work?</h2>
+      <form method="dialog">
+        <button id="film-close" class="outline" type="submit" autofocus>Close</button>
+      </form>
+    </header>
+    <video id="cafe-film" controls playsinline preload="none" poster="/static/film-poster.jpg" aria-label="Local Jev Cafe demo">
+      <source src="/demo/local-jev-cafe.mp4" type="video/mp4">
+    </video>
+  </dialog>
   <dialog class="dev-dialog" id="dev-dialog" aria-labelledby="dev-title">
     <header class="dev-header">
       <h2 id="dev-title">How does it work?</h2>

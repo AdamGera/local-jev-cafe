@@ -8,7 +8,7 @@ Local Jev Cafe is a small voice-ordering experiment. Keep the café runnable on 
 - `server.py` owns the WebSocket, in-memory order state, voice activity detection, and local model runner.
 - `static/` holds the café UI, translations, microphone pipeline, typefaces, and illustrations.
 - `tests/test_menu.py` covers recipe rules, order state, and the voice decisions the UI depends on.
-- `demo/` holds the separate browser animation and its media. Refer to the demo’s README before modifying assets or rendering.
+- `demo/` holds the film, its animation source, and the recorded voices. The café plays the checked-in MP4 from the header. Refer to the demo’s README before modifying assets or rendering.
 
 ## Changes that touch orders or voice
 

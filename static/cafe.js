@@ -1,5 +1,5 @@
 import { showDeveloperPanel } from "./dev.js?v=3";
-import { copy } from "./i18n.js?v=4";
+import { copy } from "./i18n.js?v=5";
 import { createVoiceInput } from "./voice.js?v=2";
 
 const $ = (id) => document.getElementById(id);
@@ -7,6 +7,9 @@ const stage = $("stage");
 const progress = $("progress");
 const orderPanel = $("order");
 const languageButton = $("language-button");
+const filmOpen = $("film-open");
+const filmDialog = $("film-dialog");
+const film = $("cafe-film");
 const voice = $("voice");
 const voiceButton = $("voice-button");
 const voiceHint = $("voice-hint");
@@ -84,6 +87,11 @@ function setDocumentLanguage() {
   document.documentElement.dir = locale.dir;
   $("dev-footer-label").textContent = text().developers;
   $("dev-open").textContent = text().howItWorks;
+  filmOpen.setAttribute("aria-label", text().watchHowItWorks);
+  film.setAttribute("aria-label", text().filmLabel);
+  $("film-tip").textContent = text().howItWorks;
+  $("film-title").textContent = text().howItWorks;
+  $("film-close").textContent = text().close;
 }
 
 function chooseLanguage(code) {
@@ -529,6 +537,11 @@ reducedMotion.addEventListener("change", ({ matches }) => {
   if (matches && activeFlight) render(true);
 });
 languageButton.addEventListener("click", openLanguages);
+filmOpen.addEventListener("click", () => {
+  mic.stop();
+  filmDialog.showModal();
+});
+filmDialog.addEventListener("close", () => film.pause());
 $("dev-open").addEventListener("click", () => {
   mic.stop();
   showDeveloperPanel(displayLanguage, text());

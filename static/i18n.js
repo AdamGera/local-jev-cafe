@@ -2,6 +2,8 @@ export const copy = {
   en: {
     developers: "Developers",
     howItWorks: "How does it work?",
+    watchHowItWorks: "Watch how it works",
+    filmLabel: "Local Jev Cafe demo",
     close: "Close",
     languageTitle: ["Choose your", "language"],
     alternateTitle: "اختر لغتك",
@@ -39,6 +41,8 @@ export const copy = {
   ar: {
     developers: "للمطوّرين",
     howItWorks: "كيف يعمل؟",
+    watchHowItWorks: "شاهد كيف يعمل المقهى",
+    filmLabel: "فيديو تعريفي بمقهى Local Jev Cafe",
     close: "إغلاق",
     languageTitle: ["اختر لغتك"],
     alternateTitle: "Choose your language",

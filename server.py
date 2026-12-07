@@ -492,6 +492,11 @@ def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
 
 
+@app.api_route("/demo/local-jev-cafe.mp4", methods=["GET", "HEAD"], include_in_schema=False)
+def demo_film() -> FileResponse:
+    return FileResponse(STATIC_DIR.parent / "demo" / "local-jev-cafe.mp4", media_type="video/mp4")
+
+
 @app.get("/api/menu")
 def get_menu() -> dict[str, Any]:
     return public_menu()
