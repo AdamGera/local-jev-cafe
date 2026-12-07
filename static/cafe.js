@@ -38,9 +38,48 @@ let awaitingState = false;
 let activeFlight;
 let undoDeadline = 0;
 let undoTick;
+let stageAudio;
 
 const text = () => copy[displayLanguage];
 const productArt = (file) => "/static/illustrations/" + file + ".png";
+
+function prepareStageChime() {
+  if (!window.AudioContext) return;
+  try {
+    // Unlock playback on the click or keypress, before the server and animation finish.
+    stageAudio ??= new AudioContext();
+    if (stageAudio.state !== "running") stageAudio.resume().catch(() => {});
+  } catch {
+    // Audio feedback is optional. Keep ordering available if audio setup fails.
+  }
+}
+
+function playStageChime() {
+  if (stageAudio?.state !== "running" || document.hidden || document.querySelector("dialog[open]")) return;
+
+  const start = stageAudio.currentTime;
+  const notes = [
+    { frequency: 523.25, delay: 0, volume: .04, duration: .15 },
+    { frequency: 659.25, delay: .055, volume: .027, duration: .18 },
+  ];
+  for (const { frequency, delay, volume, duration } of notes) {
+    const note = stageAudio.createOscillator();
+    const envelope = stageAudio.createGain();
+    const when = start + delay;
+    note.frequency.value = frequency;
+    envelope.gain.setValueAtTime(.0001, when);
+    envelope.gain.linearRampToValueAtTime(volume, when + .012);
+    envelope.gain.exponentialRampToValueAtTime(.0001, when + duration);
+    note.connect(envelope);
+    envelope.connect(stageAudio.destination);
+    note.onended = () => {
+      note.disconnect();
+      envelope.disconnect();
+    };
+    note.start(when);
+    note.stop(when + duration);
+  }
+}
 
 const icons = {
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a17 17 0 0 1 0 18 17 17 0 0 1 0-18"/>',
@@ -140,7 +179,8 @@ function connect() {
       return;
     }
     if (next.event && micNotice === "micTryChoice") micNotice = null;
-    const focus = connected && (state?.active_step !== next.active_step || next.event === "reset" || next.event === "undo");
+    const stageChanged = state?.active_step !== next.active_step;
+    const focus = connected && (stageChanged || next.event === "reset" || next.event === "undo");
     connected = true;
     connectionNotice = null;
     awaitingState = false;
@@ -151,6 +191,7 @@ function connect() {
       const reveal = () => {
         render(focus && document.activeElement !== $("undo-button"));
         enterStage();
+        if (stageChanged) playStageChime();
       };
       if (flySelection(next.selection, reveal)) {
         showVoice();
@@ -281,6 +322,7 @@ function showMenuStage() {
     const label = opt.label[displayLanguage];
     const selected = opt.id === order[id];
     const card = button("choice" + (selected ? " is-selected" : ""), "", () => {
+      prepareStageChime();
       send({ type: "select", step: id, value: opt.id }, true);
     });
     card.dataset.value = opt.id;
@@ -449,6 +491,16 @@ function flySelection(selection, reveal) {
   });
   const animation = clone.animate(frames, { duration, fill: "both" });
   const flight = {
+    finish() {
+      if (activeFlight !== flight) return;
+      reveal();
+      if (!reducedMotion.matches) {
+        receiver.animate([
+          { boxShadow: "0 0 0 0 #e6cf8aa0" },
+          { boxShadow: "0 0 0 11px #e6cf8a00" },
+        ], { duration: 520, easing: "ease-out" });
+      }
+    },
     cancel() {
       animation.cancel();
       outgoing.forEach((effect) => effect.cancel());
@@ -457,14 +509,7 @@ function flySelection(selection, reveal) {
     },
   };
   activeFlight = flight;
-  animation.finished.then(() => {
-    if (activeFlight !== flight) return;
-    reveal();
-    receiver.animate([
-      { boxShadow: "0 0 0 0 #e6cf8aa0" },
-      { boxShadow: "0 0 0 11px #e6cf8a00" },
-    ], { duration: 520, easing: "ease-out" });
-  }, () => {});
+  animation.finished.then(flight.finish, () => {});
   return true;
 }
 
@@ -531,10 +576,13 @@ photo.addEventListener("load", () => {
 voiceButton.addEventListener("click", () => {
   micNotice = null;
   if (mic.listening) mic.stop();
-  else mic.start();
+  else {
+    prepareStageChime();
+    mic.start();
+  }
 });
 reducedMotion.addEventListener("change", ({ matches }) => {
-  if (matches && activeFlight) render(true);
+  if (matches) activeFlight?.finish();
 });
 languageButton.addEventListener("click", openLanguages);
 filmOpen.addEventListener("click", () => {
@@ -556,6 +604,8 @@ cupJump.addEventListener("click", () => {
 });
 window.addEventListener("pagehide", () => {
   mic.stop();
+  stageAudio?.close().catch(() => {});
+  stageAudio = null;
   clearTimeout(reconnectTimer);
 });
 window.addEventListener("pageshow", ({ persisted }) => {
