@@ -1,10 +1,10 @@
 # Local Jev Cafe
 
-[![Watch the 40-second Local Jev Cafe demo](static/film-poster.jpg)](demo/local-jev-cafe.mp4)
+https://github.com/user-attachments/assets/23ebc3c0-4721-4d24-b63b-22368719a136
 
 The same iced oat latte, twice. The English narrator orders first, then hands the mic to a Lebanese Arabic speaker. Follow the words, the waveform, and the cup as it comes together.
 
-[**Watch the 40-second demo**](demo/local-jev-cafe.mp4) · [How we made it](demo/README.md)
+[**Download the 40-second MP4**](demo/local-jev-cafe.mp4) · [How we made it](demo/README.md)
 
 ## A coffee menu you can talk to.
 
