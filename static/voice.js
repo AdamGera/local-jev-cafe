@@ -125,7 +125,7 @@ export function createVoiceInput(canvas, { onAudio, onChange, onError, onStop })
       const resumed = current.resume();
       resumed.catch(() => {});
       const granted = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: true },
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
       if (id !== sequence) {
         granted.getTracks().forEach((track) => track.stop());

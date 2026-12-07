@@ -5,7 +5,7 @@ from unittest.mock import patch
 import numpy as np
 
 from menu import (
-    LOCALES, NEW_CUP_OPTION_ID, RECIPES, STEPS, VOICE_COMMANDS, available_options,
+    BACK_OPTION_ID, LOCALES, NEW_CUP_OPTION_ID, RECIPES, STEPS, VOICE_COMMANDS, available_options,
     new_cup_confirmation, voice_question,
 )
 from server import CHUNK_SAMPLES, CoffeeOrderSession, JevEngine
@@ -91,7 +91,7 @@ class VoiceTests(unittest.TestCase):
             def _score_silero_chunk(self, chunk):
                 return (1.0, 5) if chunk.any() else (0.0, 0)
 
-        phrase = np.concatenate((np.ones(4 * CHUNK_SAMPLES), np.zeros(3 * CHUNK_SAMPLES))).astype(np.float32)
+        phrase = np.concatenate((np.full(4 * CHUNK_SAMPLES, .4), np.zeros(3 * CHUNK_SAMPLES))).astype(np.float32)
         engine = JevEngine()
         for language in LOCALES:
             with self.subTest(language=language):
@@ -123,6 +123,41 @@ class VoiceTests(unittest.TestCase):
                 with patch.object(engine, "decide", return_value=NEW_CUP_OPTION_ID):
                     self.assertEqual(session.process_pcm(phrase), [{"type": "voice_unmatched", "step": "drink"}])
                     self.assertEqual(session.order, reset["order"])
+
+    def test_a_foreground_phrase_ends_even_when_background_speech_continues(self):
+        class Session(CoffeeOrderSession):
+            def _score_silero_chunk(self, chunk):
+                return .9, 5
+
+        engine = JevEngine()
+        session = Session(engine, "en")
+        background = np.full(CHUNK_SAMPLES, .02, dtype=np.float32)
+        phrase = np.full(CHUNK_SAMPLES, .2, dtype=np.float32)
+        with patch.object(engine, "decide", return_value="Latte") as decide:
+            for chunk in [background] * 30 + [phrase] * 4 + [background] * 4:
+                self.assertEqual(session.process_pcm(chunk), [])
+            decide.assert_not_called()
+            selected, = session.process_pcm(background)
+            self.assertEqual(selected["selection"], {"step": "drink", "value": "Latte"})
+            audio = decide.call_args.args[3]
+            self.assertEqual(audio.size, 8 * CHUNK_SAMPLES)
+            np.testing.assert_array_equal(audio[2 * CHUNK_SAMPLES:6 * CHUNK_SAMPLES], np.tile(phrase, 4))
+
+    def test_clipped_audio_cannot_undo_the_current_order(self):
+        class Session(CoffeeOrderSession):
+            def _score_silero_chunk(self, chunk):
+                return (.9, 5) if chunk.any() else (0., 0)
+
+        engine = JevEngine()
+        session = Session(engine, "ar")
+        session.select_manual("drink", "Latte")
+        overloaded = np.tile(np.array([1., -1.], dtype=np.float32), 2 * CHUNK_SAMPLES)
+        pause = np.zeros(3 * CHUNK_SAMPLES, dtype=np.float32)
+        with patch.object(engine, "decide", return_value=BACK_OPTION_ID) as decide:
+            unmatched, = session.process_pcm(np.concatenate((overloaded, pause)))
+            self.assertEqual(unmatched, {"type": "voice_unmatched", "step": "temp"})
+            self.assertEqual(session.order["drink"], "Latte")
+            self.assertFalse(decide.call_args.kwargs["check_back"])
 
     def test_waits_for_complete_phrase_before_moving_to_the_next_step(self):
         class Recognizer:

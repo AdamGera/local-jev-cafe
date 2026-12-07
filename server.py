@@ -33,6 +33,10 @@ SILERO_MIN_SPEECH_FRAMES = 3     # >= 96 ms of real human speech required in a s
 SILERO_MIN_PEAK_PROB = 0.55      # peak Silero speech probability required before spotlight/confirm
 PRE_ROLL_CHUNKS = 1              # 160 ms always-on pre-roll before speech onset so single words are never clipped
 CUT_SILENCE_CHUNKS = 3           # wait for 480 ms of quiet before deciding
+BACKGROUND_TAIL_CHUNKS = 5       # wait longer when quieter background voices keep Silero active
+BACKGROUND_RMS_RATIO = 0.38      # treat a sustained drop of about 8 dB as a return to the room level
+RETRY_NOISE_FLOOR_RATIO = 0.04   # skip the filtered retry when the tail is effectively silent
+RETRY_LOW_CUT_HZ = 280          # reduce rumble and fan noise on one retry
 UNDO_SECONDS = 6
 
 
@@ -188,6 +192,13 @@ def leading_choice(scores):
     return winner, strength, strength - runner_up
 
 
+def filter_noisy_phrase(audio: np.ndarray) -> np.ndarray:
+    """Attenuate low frequencies without changing the phrase or recording length."""
+    frequencies = np.fft.rfftfreq(audio.size, 1 / SAMPLE_RATE)
+    gain = np.minimum(1.0, (frequencies / RETRY_LOW_CUT_HZ) ** 2)
+    return np.fft.irfft(np.fft.rfft(audio) * gain, n=audio.size).astype(np.float32)
+
+
 def english_milk_choice(scores):
     route, strength, _ = leading_choice(scores["route"])
     black = scores["black"]["Black"]
@@ -310,6 +321,8 @@ class CoffeeOrderSession:
         self.quiet_chunks = 0
         self.segment_speech_frames = 0
         self.segment_peak_vad = 0.0
+        self.segment_peak_rms = 0.0
+        self.background_tail = 0
         if reset_vad:
             self.silero_vad.reset()
 
@@ -413,6 +426,22 @@ class CoffeeOrderSession:
             **extra,
         }
 
+    def _foreground_audio(self, audio: np.ndarray) -> np.ndarray | None:
+        """Keep the dominant phrase and its lead-in when the VAD never saw a pause."""
+        # The ring buffer can wrap mid-chunk when background speech runs for a while.
+        aligned = audio.size % CHUNK_SAMPLES
+        blocks = audio[aligned:].reshape(-1, CHUNK_SAMPLES)
+        levels = np.sqrt(np.mean(blocks ** 2, axis=1))
+        foreground = np.flatnonzero(levels >= self.segment_peak_rms * BACKGROUND_RMS_RATIO)
+        if not foreground.size:
+            return None
+        onset = int(foreground[0])
+        if self.segment_too_long and onset < 2:
+            return None  # The start of the phrase may have fallen out of the buffer.
+        if onset < 2:
+            return audio
+        return audio[aligned + (onset - 2) * CHUNK_SAMPLES:]
+
     def process_pcm(self, incoming: np.ndarray) -> list[dict[str, Any]]:
         """Score a complete phrase after a pause, before changing the menu step."""
         if not self.language or incoming.size == 0:
@@ -435,33 +464,58 @@ class CoffeeOrderSession:
                 self.segment_pcm = chunk[-CHUNK_SAMPLES * PRE_ROLL_CHUNKS:]
                 continue
 
+            level = float(np.sqrt(np.mean(chunk ** 2)))
+            self.segment_peak_rms = max(self.segment_peak_rms, level)
+            if level < self.segment_peak_rms * BACKGROUND_RMS_RATIO:
+                self.background_tail += 1
+            else:
+                self.background_tail = 0
+
             self.segment_pcm = np.concatenate((self.segment_pcm, chunk))
             if self.segment_pcm.size > MAX_WINDOW_SAMPLES:
                 self.segment_too_long = True
                 self.segment_pcm = self.segment_pcm[-MAX_WINDOW_SAMPLES:]
-            if self.quiet_chunks < CUT_SILENCE_CHUNKS:
+            vad_ended = self.quiet_chunks >= CUT_SILENCE_CHUNKS
+            returned_to_background = not vad_ended and self.background_tail >= BACKGROUND_TAIL_CHUNKS
+            if not vad_ended and not returned_to_background:
                 continue
 
             if self.segment_speech_frames < SILERO_MIN_SPEECH_FRAMES or self.segment_peak_vad < SILERO_MIN_PEAK_PROB:
                 self.clear_audio_state()
                 continue
 
-            if self.segment_too_long:
+            # Keep one quiet chunk for word endings. Background speech can need more context.
+            trailing_chunks = self.background_tail - 2 if returned_to_background else CUT_SILENCE_CHUNKS - 1
+            eval_audio = self.segment_pcm[: -CHUNK_SAMPLES * trailing_chunks]
+            if returned_to_background:
+                eval_audio = self._foreground_audio(eval_audio)
+            elif self.segment_too_long:
+                eval_audio = None
+            if eval_audio is None:
                 events.append({"type": "voice_unmatched", "step": self.active_step})
                 self.clear_audio_state()
                 continue
 
-            # Keep one quiet chunk for word endings and discard the rest of the pause.
-            eval_audio = self.segment_pcm[: -CHUNK_SAMPLES * (CUT_SILENCE_CHUNKS - 1)]
             options = available_options(self.active_step, self.order["drink"]) if self.active_step else ()
             can_go_back = self.previous_step() is not None
+            # Saturated samples can sound like a different word. In particular, a
+            # shouted choice must not become a Back command that rolls the order back.
+            clipped = np.mean(np.abs(eval_audio) >= .995) > .02
             decision = self.engine.decide(
-                self.active_step, self.language, options, eval_audio, check_back=can_go_back
+                self.active_step, self.language, options, eval_audio, check_back=can_go_back and not clipped
             )
-            if decision == BACK_OPTION_ID and can_go_back:
+            if decision is None and self.active_step:
+                tail = self.segment_pcm[-CHUNK_SAMPLES * trailing_chunks:]
+                tail_level = float(np.sqrt(np.mean(tail ** 2)))
+                if returned_to_background or clipped or tail_level > self.segment_peak_rms * RETRY_NOISE_FLOOR_RATIO:
+                    retry_audio = filter_noisy_phrase(eval_audio)
+                    decision = self.engine.decide(
+                        self.active_step, self.language, options, retry_audio, check_back=False
+                    )
+            if decision == BACK_OPTION_ID and can_go_back and not clipped:
                 events.append(self.go_back())
                 continue
-            if decision == NEW_CUP_OPTION_ID and self.active_step is None:
+            if decision == NEW_CUP_OPTION_ID and self.active_step is None and not clipped:
                 self.reset_order()
                 events.append(self.snapshot(event="reset"))
                 continue

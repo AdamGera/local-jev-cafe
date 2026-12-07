@@ -1,6 +1,6 @@
 import { showDeveloperPanel } from "./dev.js?v=3";
 import { copy } from "./i18n.js?v=5";
-import { createVoiceInput } from "./voice.js?v=2";
+import { createVoiceInput } from "./voice.js?v=3";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage");
