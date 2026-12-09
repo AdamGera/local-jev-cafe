@@ -2,13 +2,13 @@
 
 https://github.com/user-attachments/assets/6115be47-15d6-4322-ad68-2257bc42fb2f
 
-One iced oat latte, three ways to ask for it. The mic goes from English to Japanese to Lebanese Arabic. Watch the same cup come together in 40 seconds.
+One iced oat latte, three ways to ask for it. The mic goes from English to Japanese to Arabic. Watch the same cup come together in 40 seconds.
 
 [**Download the 40-second MP4**](demo/local-jev-cafe.mp4) · [**Watch the Japanese demo**](demo/local-jev-cafe-ja.mp4) · [How we made it](demo/README.md)
 
 ## A coffee menu you can talk to.
 
-Say “latte.” Say “iced.” Say “oat milk.” Each time you speak, the cup on screen changes. If you change your mind, say “Go back.” When you’re ready for another, say “Build another cup.” The café takes orders in English, Lebanese Arabic, and Japanese. Every choice is a button, too.
+Say “latte.” Say “iced.” Say “oat milk.” Each time you speak, the cup on screen changes. If you change your mind, say “Go back.” When you’re ready for another, say “Build another cup.” The café takes orders in English, Arabic, and Japanese. Every choice is a button, too.
 
 The whole thing runs on an Apple Silicon Mac. **No per-order API bill.** You’ll have to make the actual coffee yourself.
 
