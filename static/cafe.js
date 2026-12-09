@@ -1,5 +1,5 @@
-import { showDeveloperPanel } from "./dev.js?v=3";
-import { copy } from "./i18n.js?v=5";
+import { showDeveloperPanel } from "./dev.js?v=4";
+import { copy } from "./i18n.js?v=6";
 import { createVoiceInput } from "./voice.js?v=3";
 
 const $ = (id) => document.getElementById(id);
@@ -131,6 +131,14 @@ function setDocumentLanguage() {
   $("film-tip").textContent = text().howItWorks;
   $("film-title").textContent = text().howItWorks;
   $("film-close").textContent = text().close;
+  const suffix = displayLanguage === "ja" ? "-ja" : "";
+  const source = film.querySelector("source");
+  const filmPath = `/demo/local-jev-cafe${suffix}.mp4`;
+  if (source.getAttribute("src") !== filmPath) {
+    source.setAttribute("src", filmPath);
+    film.poster = `/static/film-poster${suffix}.jpg`;
+    film.load();
+  }
 }
 
 function chooseLanguage(code) {
@@ -258,7 +266,7 @@ function heading(parts) {
   const el = node("h1", "", parts[0]);
   el.id = "stage-title";
   el.tabIndex = -1;
-  if (parts[1]) el.append(" ", node("em", "", parts[1]));
+  if (parts[1]) el.append(displayLanguage === "ja" ? "" : " ", node("em", "", parts[1]));
   return el;
 }
 

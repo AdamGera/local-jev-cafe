@@ -1,7 +1,7 @@
 {
   "name": "local-jev-cafe-demo",
   "version": "1.0.0",
-  "description": "The Local Jev Cafe bilingual demo film",
+  "description": "The Local Jev Cafe demo films",
   "license": "MIT",
   "engines": {
     "node": "^22.21.1 || >=24"
@@ -24,7 +24,8 @@
   "scripts": {
     "lint": "eslint src && tsc",
     "studio": "remotion studio src/index.ts --no-open",
-    "render": "remotion render src/index.ts LocalJevCafe local-jev-cafe.mp4",
+    "render": "remotion render src/index.ts LocalJevCafe local-jev-cafe.mp4 --crf=24 --audio-bitrate=96k",
+    "render:ja": "remotion render src/index.ts LocalJevCafe-Japanese local-jev-cafe-ja.mp4 --crf=23 --audio-bitrate=96k",
     "sync-audio": "node scripts/sync-audio.mjs"
   }
 }

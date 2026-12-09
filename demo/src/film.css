@@ -1,4 +1,10 @@
 @font-face {
+  font-family: "Noto Serif JP";
+  src: url("../../static/fonts/noto-serif-jp.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
   font-family: Cormorant;
   src: url("../../static/fonts/cormorant.woff2") format("woff2");
   font-weight: 400 500;
@@ -257,3 +263,12 @@
 }
 .film--ar .film-caption span { line-height: 1.65; }
 .film-credit { display: block; margin-top: 21px; color: var(--muted); font: 15px/1.4 system-ui, sans-serif; }
+
+.film--ja {
+  --serif: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", system-ui, sans-serif;
+}
+.film--ja .film-cover h1 { font-size: 82px; line-height: 1.18; letter-spacing: -.045em; }
+.film--ja .film-workbench h1 { font-size: 65px; line-height: 1.15; letter-spacing: -.045em; }
+.film--ja h1 em { font-style: normal; }
+.film--ja .film-caption span { line-height: 1.55; }

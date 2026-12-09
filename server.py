@@ -2,6 +2,7 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import json
+import logging
 import time
 from pathlib import Path
 from typing import Any
@@ -11,12 +12,15 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from huggingface_hub import snapshot_download
+from huggingface_hub.errors import HfHubHTTPError, LocalEntryNotFoundError
+from httpx import RequestError
 from mlx_vlm import load, predict
 from silero_vad_lite import SileroVAD
 
+from japanese import japanese_prompt, match_japanese_request
 from menu import (
     AR_DAIRY_MILK, BACK_OPTION_ID, EN_MILK_IDS, LOCALES, NEW_CUP_OPTION_ID, NONE_OPTION_ID, STEP_ORDER, VOICE_COMMANDS,
-    arabic_milk_questions, available_options, back_question, completion_question, english_milk_questions,
+    arabic_milk_questions, available_options, back_question, choice_question, completion_question, english_milk_questions,
     english_request_question, new_cup_confirmation, public_menu, temperature_questions, verify_choice_question,
     voice_question,
 )
@@ -42,6 +46,9 @@ UNDO_SECONDS = 6
 
 MODEL_REPO = "FunAudioLLM/Qwen-Audio-3.1-Jev-Tiny"
 MODEL_REVISION = "63057b786f90c0faf5a98ffaa285e05c9bb76a5d"
+JAPANESE_MODEL_REPO = "mlx-community/whisper-small-mlx"
+JAPANESE_MODEL_REVISION = "45f3915923c7a79a5a5b5a7d909d39aeb0e5630e"
+logger = logging.getLogger(__name__)
 
 
 class JevEngine:
@@ -52,6 +59,7 @@ class JevEngine:
         self.model = None
         self.processor = None
         self.load_ms = 0.0
+        self.japanese_model_path = None
 
     def _load_model_sync(self) -> None:
         t0 = time.perf_counter()
@@ -78,6 +86,8 @@ class JevEngine:
         return {name: answer["probabilities"] for name, answer in response["answers"].items()}
 
     def decide(self, step_id, language, options, audio_window, check_back=False):
+        if language == "ja":
+            return self.decide_japanese(step_id, options, audio_window, check_back)
         if step_id is None:
             return self.decide_after_completion(language, audio_window, check_back)
 
@@ -163,6 +173,58 @@ class JevEngine:
                 ):
                     return None
         return candidate
+
+    def transcribe_japanese(self, step_id, audio_window):
+        from mlx_whisper import transcribe
+
+        if self.japanese_model_path is None:
+            try:
+                self.japanese_model_path = snapshot_download(
+                    JAPANESE_MODEL_REPO,
+                    revision=JAPANESE_MODEL_REVISION,
+                    allow_patterns=["config.json", "weights.npz"],
+                    local_files_only=True,
+                )
+                # A cached snapshot can exist before its weights are downloaded.
+                if not (Path(self.japanese_model_path) / "weights.npz").is_file():
+                    self.japanese_model_path = None
+            except LocalEntryNotFoundError:
+                pass
+            if self.japanese_model_path is None:
+                try:
+                    self.japanese_model_path = snapshot_download(
+                        JAPANESE_MODEL_REPO,
+                        revision=JAPANESE_MODEL_REVISION,
+                        allow_patterns=["config.json", "weights.npz"],
+                    )
+                except (HfHubHTTPError, RequestError, OSError):
+                    logger.warning("Japanese speech model is unavailable. Check access to Hugging Face.")
+                    return ""
+        result = transcribe(
+            audio_window, path_or_hf_repo=self.japanese_model_path, language="ja", temperature=0,
+            initial_prompt=japanese_prompt(step_id), condition_on_previous_text=False, without_timestamps=True,
+        )
+        return result["text"]
+
+    def decide_japanese(self, step_id, options, audio_window, check_back):
+        phrase = self.transcribe_japanese(step_id, audio_window)
+        match = match_japanese_request(phrase, step_id, options, check_back)
+        if match is None:
+            return None
+        candidate, aliases = match
+        verification = choice_question("Does the speaker request the specific option in audio_0 in Japanese?", {
+            "Yes": "The speaker chooses or asks for " + aliases,
+            "No": "The speaker explicitly rejects " + aliases,
+            "Other": "The speaker talks about something different or asks for another option.",
+        })
+        words = choice_question("Which phrase did you actually hear in the Japanese audio_0?", {
+            "Match": aliases,
+            "Other": "Different words or background noise.",
+        })
+        scores = self._scores({"verify": verification, "words": words}, audio_window)
+        # The transcription already matches a single affirmative request. For
+        # short phrases, Jev can check the words directly when intent is unclear.
+        return candidate if scores["verify"]["Yes"] >= .55 or scores["words"]["Match"] >= .84 else None
 
     def decide_after_completion(self, language, audio_window, check_back):
         question, commands = completion_question(language)
@@ -549,6 +611,11 @@ def index() -> FileResponse:
 @app.api_route("/demo/local-jev-cafe.mp4", methods=["GET", "HEAD"], include_in_schema=False)
 def demo_film() -> FileResponse:
     return FileResponse(STATIC_DIR.parent / "demo" / "local-jev-cafe.mp4", media_type="video/mp4")
+
+
+@app.api_route("/demo/local-jev-cafe-ja.mp4", methods=["GET", "HEAD"], include_in_schema=False)
+def japanese_demo_film() -> FileResponse:
+    return FileResponse(STATIC_DIR.parent / "demo" / "local-jev-cafe-ja.mp4", media_type="video/mp4")
 
 
 @app.get("/api/menu")

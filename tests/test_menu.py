@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 import numpy as np
 
+from japanese import match_japanese_request
 from menu import (
     BACK_OPTION_ID, LOCALES, NEW_CUP_OPTION_ID, RECIPES, STEPS, VOICE_COMMANDS, available_options,
     new_cup_confirmation, voice_question,
@@ -51,7 +52,7 @@ class MenuTests(unittest.TestCase):
                             self.assertTrue(completed["complete"])
                             self.assertEqual(completed["order"], {"drink": coffee, "temp": temp, "milk": milk["id"]})
 
-    def test_choice_labels_map_back_to_the_same_menu_ids_in_both_languages(self):
+    def test_choice_labels_map_back_to_the_same_menu_ids_in_all_languages(self):
         for language in LOCALES:
             for step in STEPS:
                 options = available_options(step, "Americano")
@@ -86,14 +87,14 @@ class MenuTests(unittest.TestCase):
 
 
 class VoiceTests(unittest.TestCase):
-    def test_completed_order_only_resets_for_a_clear_new_cup_command(self):
+    def test_english_and_arabic_need_confirmation_to_start_another_cup(self):
         class Session(CoffeeOrderSession):
             def _score_silero_chunk(self, chunk):
                 return (1.0, 5) if chunk.any() else (0.0, 0)
 
         phrase = np.concatenate((np.full(4 * CHUNK_SAMPLES, .4), np.zeros(3 * CHUNK_SAMPLES))).astype(np.float32)
         engine = JevEngine()
-        for language in LOCALES:
+        for language in ("en", "ar"):
             with self.subTest(language=language):
                 session = Session(engine, language)
                 session.select_manual("drink", "Latte")
@@ -123,6 +124,56 @@ class VoiceTests(unittest.TestCase):
                 with patch.object(engine, "decide", return_value=NEW_CUP_OPTION_ID):
                     self.assertEqual(session.process_pcm(phrase), [{"type": "voice_unmatched", "step": "drink"}])
                     self.assertEqual(session.order, reset["order"])
+
+    def test_japanese_matches_every_catalog_label_and_respects_recipe_limits(self):
+        for step, catalog in STEPS.items():
+            options = available_options(step, "Americano")
+            for choice in catalog["options"]:
+                with self.subTest(step=step, label=choice["label"]["ja"]):
+                    phrase = choice["label"]["ja"] + "で、お願いします。"
+                    candidate, _ = match_japanese_request(phrase, step, options, True)
+                    self.assertEqual(candidate, choice["id"])
+
+        cases = [
+            ("drink", None, "アイスのラテを一つ", "Latte"),
+            ("drink", None, "アイスのフラットホワイト", None),
+            ("drink", None, "ラテかモカ", None),
+            ("temp", "Flat white", "アイス", None),
+            ("temp", "Latte", "アイスはいりません", None),
+            ("milk", "Americano", "ブラックで", "No milk"),
+            ("milk", "Latte", "ミルクなしで", None),
+            ("milk", "Latte", "豆乳は入れないで", None),
+            ("milk", "Latte", "ｿｲﾐﾙｸで", "Soy milk"),
+            ("milk", "Latte", "前に戻って", BACK_OPTION_ID),
+            ("milk", "Latte", "もう一杯作って", None),
+            (None, "Latte", "もう一杯お願いします", NEW_CUP_OPTION_ID),
+            (None, "Latte", "もう一杯はいりません", None),
+        ]
+        for step, drink, phrase, expected in cases:
+            with self.subTest(phrase=phrase):
+                options = available_options(step, drink) if step else []
+                match = match_japanese_request(phrase, step, options, True)
+                self.assertEqual(match[0] if match else None, expected)
+
+    def test_japanese_requires_jev_to_confirm_and_rejects_unmatched_speech(self):
+        engine = JevEngine()
+        window = np.zeros(CHUNK_SAMPLES, dtype=np.float32)
+        options = available_options("milk", "Latte")
+        with (
+            patch.object(engine, "transcribe_japanese", return_value="明日は雨です。") as transcript,
+            patch.object(engine, "_scores", return_value={"verify": {"Yes": .30}, "words": {"Match": .50}}) as scores,
+        ):
+            self.assertIsNone(engine.decide("milk", "ja", options, window))
+            scores.assert_not_called()
+            transcript.return_value = "オーツミルクをお願いします。"
+            self.assertIsNone(engine.decide("milk", "ja", options, window))
+            scores.return_value = {"verify": {"Yes": .94}, "words": {"Match": .88}}
+            self.assertEqual(engine.decide("milk", "ja", options, window), "Oat milk")
+            transcript.return_value = "前に戻って。"
+            self.assertIsNone(engine.decide("milk", "ja", options, window, check_back=False))
+            self.assertEqual(engine.decide("milk", "ja", options, window, check_back=True), BACK_OPTION_ID)
+            transcript.return_value = "もう一杯作る。"
+            self.assertEqual(engine.decide(None, "ja", (), window), NEW_CUP_OPTION_ID)
 
     def test_a_foreground_phrase_ends_even_when_background_speech_continues(self):
         class Session(CoffeeOrderSession):

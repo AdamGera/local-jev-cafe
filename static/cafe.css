@@ -1,4 +1,10 @@
 @font-face {
+  font-family: "Noto Serif JP";
+  src: url("/static/fonts/noto-serif-jp.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
   font-family: Cormorant;
   src: url("/static/fonts/cormorant-bold.woff2") format("woff2");
   font-weight: 700;
@@ -53,6 +59,15 @@
 :root[lang="ar"] {
   --serif: Amiri, "Noto Arabic", serif;
   --sans: "Noto Arabic", system-ui, sans-serif;
+  font-family: var(--sans);
+}
+:root {
+  --serif-ja: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif;
+  --sans-ja: "Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", system-ui, sans-serif;
+}
+:root[lang="ja"] {
+  --serif: var(--serif-ja);
+  --sans: var(--sans-ja);
   font-family: var(--sans);
 }
 [lang="ar"] { font-family: "Noto Arabic", system-ui, sans-serif; }
@@ -255,6 +270,16 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   font: 700 clamp(33px, 3.6vw, 54px)/1.12 Amiri, "Noto Arabic", serif;
   background: #333b24;
   border-color: #75784c;
+}
+.language-option[lang="ja"] {
+  color: #f7edd4;
+  font: 700 clamp(25px, 2.8vw, 40px)/1.15 var(--serif-ja);
+  background: #253a33;
+  border-color: #58746a;
+}
+.language-option[lang="ja"]:hover, .language-option[lang="ja"]:focus-visible {
+  background: #344e43;
+  border-color: var(--fern);
 }
 .language-option::before {
   content: "";
@@ -835,4 +860,17 @@ body:has(:is(.dev-dialog, .film-dialog)[open]) { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+:root[lang="ja"] #stage-title {
+  font-size: clamp(28px, min(4.4vw, 8dvh), 64px);
+  line-height: 1.14;
+  letter-spacing: -.045em;
+}
+:root[lang="ja"] #stage-title em { font-style: normal; }
+@media (min-width: 1080px) {
+  .language-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-inline-size: 680px;
+  }
 }

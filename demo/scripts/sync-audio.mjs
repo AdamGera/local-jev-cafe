@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const sampleRate = 16000;
 const binsPerSecond = 100;
 const audio = {};
-const lines = { en: ["intro", "latte", "iced", "oat", "outro", "bridge"], ar: ["latte", "iced", "oat"] };
+const lines = { en: ["intro", "latte", "iced", "oat", "outro", "bridge"], ar: ["latte", "iced", "oat"], ja: ["intro", "latte", "iced", "oat", "outro"] };
 for (const [language, clips] of Object.entries(lines)) {
   audio[language] = {};
   for (const line of clips) {

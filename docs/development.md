@@ -26,10 +26,10 @@ The JavaScript, fonts, and illustrations load from the app. The café runs on Je
 
 1. `static/voice.js` captures mic input. The worklet in `static/pcm-worklet.js` resamples to mono 16 kHz PCM. The sketch is drawn from the captured samples.
 2. The browser sends 160 ms batches over `/ws`. Silero VAD scores each batch in 32 ms frames and a pause marks the end of an utterance.
-3. The server gives the audio and the question for the current step to Qwen-Audio-3.1-Jev-Tiny. MLX-VLM runs its Choice head through MLX. The server uses the returned scores and its acceptance rules to decide whether to update the order.
+3. For Japanese, Whisper Small on MLX identifies the spoken words, and `japanese.py` matches one affirmative request to a choice or command for the current screen. The server gives Qwen-Audio-3.1-Jev-Tiny the audio and the question for the current step, or asks it to confirm the Japanese match. MLX-VLM runs its Choice head through MLX. The server uses the returned scores and its acceptance rules to decide whether to update the order.
 4. The browser receives a snapshot and renders the same state for spoken or clicked choices. The server owns the recipe rules, Back, Undo, and starting another cup.
 
-`GET /api/menu` exposes the locale labels, canonical option IDs, and recipes. `/ws?lang=en` and `/ws?lang=ar` accept little-endian float32 audio and JSON control messages. Use `snapshot()` and `websocket_endpoint()` in [server.py](../server.py) as the reference for state and message shapes.
+`GET /api/menu` exposes the locale labels, canonical option IDs, and recipes. Use `/ws?lang=en`, `/ws?lang=ar`, or `/ws?lang=ja` to send little-endian float32 audio and JSON control messages. Use `snapshot()` and `websocket_endpoint()` in [server.py](../server.py) as the reference for state and message shapes.
 
 ## Test it
 
@@ -37,12 +37,12 @@ The JavaScript, fonts, and illustrations load from the app. The café runs on Je
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-The suite exercises every valid recipe in both languages and uses controlled scores for voice decisions. It can run with an empty model cache. GitHub Actions runs the same checks on Apple Silicon.
+The suite exercises every valid recipe in all three languages and uses controlled scores for voice decisions. It can run with an empty model cache. GitHub Actions runs the same checks on Apple Silicon.
 
-For a browser smoke test, choose a language and build a cup with the mic. Try an iced drink with a milk choice, use Back or Undo, then say “Build another cup” in English or “حضّر كوبًا آخر” in Arabic from the finished screen. Confirm the new order starts in the same language, then repeat with buttons. Test low-confidence or unrelated speech when changing prompts. Test microphone access through localhost or HTTPS.
+For a browser smoke test, choose a language and build a cup with the mic. Try an iced drink with a milk choice, use Back or Undo, then say “Build another cup” in English, “حضّر كوبًا آخر” in Arabic, or “もう一杯作る” in Japanese from the finished screen. Confirm the new order starts in the same language, then repeat with buttons. Test low-confidence or unrelated speech when changing prompts. Test microphone access through localhost or HTTPS.
 
 ## Host the app
 
 Use `./run.sh` on the Apple Silicon host for the voice café. If another device should use it, put the app behind an HTTPS reverse proxy that forwards the same-origin `/ws` upgrade. The microphone recordings then travel from that device to your Mac. The experiment has no account system, and its default loopback binding is suitable for trying it on one machine. Review the [checkpoint terms](third-party.md) before adopting it commercially.
 
-The question mark in the header opens the [40-second demo](../demo/local-jev-cafe.mp4). Keep the MP4 with the checkout when hosting the app. See the [film guide](../demo/README.md) for the animation source, replay, and render commands.
+The question mark in the header opens the [40-second English, Japanese, and Arabic demo](../demo/local-jev-cafe.mp4) or the [Japanese demo](../demo/local-jev-cafe-ja.mp4) for 日本語. Keep both MP4s with the checkout when hosting the app. See the [film guide](../demo/README.md) for the animation source, replay, and render commands.

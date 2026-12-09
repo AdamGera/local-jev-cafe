@@ -2,9 +2,9 @@ import {
   AbsoluteFill, Audio, Easing, Img, interpolate, Sequence, staticFile,
   useCurrentFrame, useVideoConfig,
 } from "remotion";
-import { getCaptions, languages, type Language } from "./captions";
+import { getCaptions, type Language } from "./captions";
 import { art, type Portrait } from "./illustrations";
-import { getChapter, isChoice, type SceneTiming } from "./timeline";
+import { getFilmChapters, isChoice, type SceneTiming } from "./timeline";
 import "./film.css";
 
 const copy = {
@@ -47,6 +47,27 @@ const copy = {
       oat: "حليب الشوفان", soy: "حليب الصويا", almond: "حليب اللوز", coconut: "حليب جوز الهند",
     },
     ending: ["قهوتك", "على ذوقك."],
+  },
+  ja: {
+    language: "日本語",
+    opener: ["声で頼める", "コーヒー。"],
+    openerNote: "Macの中で動く、小さなカフェ。",
+    headings: {
+      latte: ["コーヒー", "を選ぶ"],
+      iced: ["ホット？", "アイス？"],
+      oat: ["ミルク", "を選ぶ"],
+    },
+    steps: ["コーヒー", "温度", "ミルク"],
+    cup: "あなたの一杯",
+    another: "もう一杯作る",
+    labels: {
+      cafe: "", cappuccino: "カプチーノ", americano: "アメリカーノ", latte: "カフェラテ",
+      espresso: "エスプレッソ", flatWhite: "フラットホワイト", mocha: "カフェモカ",
+      hot: "ホット", iced: "アイス", whole: "普通の牛乳", skim: "無脂肪乳",
+      lactoseFree: "乳糖不使用の牛乳", oat: "オーツミルク", soy: "豆乳",
+      almond: "アーモンドミルク", coconut: "ココナッツミルク",
+    },
+    ending: ["お好みの一杯が", "できました。"],
   },
 };
 type Choice = "latte" | "iced" | "oat";
@@ -228,8 +249,9 @@ function Cover({ language, scene }: { language: Language; scene: SceneTiming }) 
   const entrance = progress(frame, 0, .65 * fps);
   const text = copy[language];
   const intro = scene.beat === "intro";
-  const bridge = scene.beat === "bridge";
-  const headline = bridge ? ["Same café.", "Now in Arabic."] : intro ? text.opener : text.ending;
+  const bridge = scene.beat === "bridge" || scene.beat === "ja-bridge";
+  const bridgeHeadline = language === "ja" ? ["同じカフェ。", "日本語でも。"] : ["Same café.", "Now in Arabic."];
+  const headline = bridge ? bridgeHeadline : intro ? text.opener : text.ending;
   return (
     <div className="film-cover">
       <div className="film-cover-text" style={{ translate: `0 ${(1 - entrance) * 14}px` }}>
@@ -241,6 +263,7 @@ function Cover({ language, scene }: { language: Language; scene: SceneTiming }) 
             <p>{[text.labels.latte, text.labels.iced, text.labels.oat].join(" · ")}</p>
             <span className="film-order-again">{text.another}</span>
             {language === "ar" && <small className="film-credit" lang="en" dir="ltr">Voices by ElevenLabs</small>}
+            {language === "ja" && <small className="film-credit">音声制作：ElevenLabs</small>}
           </>
         )}
       </div>
@@ -254,9 +277,10 @@ function InCafe({ language, scene, beat }: { language: Language; scene: SceneTim
   const { fps } = useVideoConfig();
   const { step } = board[beat];
   const text = copy[language];
-  const aim = scene.lead + scene.speech + Math.round(.16 * fps);
-  const flight = progress(frame, aim, aim + 1.38 * fps);
-  const landed = frame >= aim + 1.30 * fps;
+  const aim = scene.lead + scene.speech + Math.round((scene.combined ? .10 : .16) * fps);
+  const flightSeconds = scene.combined ? 1.10 : 1.38;
+  const flight = progress(frame, aim, aim + flightSeconds * fps);
+  const landed = frame >= aim + (flightSeconds - .08) * fps;
   const exit = scene.duration - .32 * fps;
   const titleIn = progress(frame, 0, .25 * fps);
   const titleOut = progress(frame, exit, exit + .22 * fps);
@@ -293,7 +317,7 @@ function Scene({ language, scene, audioBase }: {
   const leave = isChoice(beat) || beat === "outro" ? 0 : progress(frame, scene.duration - .18 * fps, scene.duration);
   return (
     <AbsoluteFill className={`film film--${language}${bridge ? " film--bridge" : ""}`}
-      lang={language === "ar" && !bridge ? "ar-LB" : "en-US"} dir={language === "ar" && !bridge ? "rtl" : "ltr"}>
+      lang={bridge ? "en-US" : { en: "en-US", ar: "ar-LB", ja: "ja" }[language]} dir={language === "ar" && !bridge ? "rtl" : "ltr"}>
       <div className="film-body" style={{ opacity: 1 - leave }}>
         <Header language={language} />
         {isChoice(beat) ? <InCafe language={language} scene={scene} beat={beat} /> : <Cover language={language} scene={scene} />}
@@ -311,20 +335,16 @@ function Scene({ language, scene, audioBase }: {
 export type FilmProps = { language?: Language; audioBase?: string };
 export function CafeFilm({ language, audioBase }: FilmProps) {
   const { fps } = useVideoConfig();
-  let chapterOffset = 0;
   return (
     <AbsoluteFill className="film">
-      {(language ? [language] : languages).map((lang) => {
-        const chapter = getChapter(lang, fps);
-        const start = chapterOffset;
-        chapterOffset += chapter.duration;
-        return chapter.scenes.map((scene) => (
+      {getFilmChapters(language, fps).map(({ language: lang, scenes, start }) => (
+        scenes.map((scene) => (
           <Sequence key={`${lang}-${scene.beat}`} from={start + scene.start} durationInFrames={scene.duration}
             name={`${lang.toUpperCase()} · ${scene.beat}`} premountFor={fps}>
             <Scene language={lang} scene={scene} audioBase={audioBase} />
           </Sequence>
-        ));
-      })}
+        ))
+      ))}
     </AbsoluteFill>
   );
 }

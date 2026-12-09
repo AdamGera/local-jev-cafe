@@ -4,7 +4,8 @@ Local Jev Cafe is a small voice-ordering experiment. Keep the café runnable on 
 
 ## Where to work
 
-- `menu.py` defines recipes, stable choice IDs, English and Arabic labels, and the questions the decision model receives.
+- `menu.py` defines recipes, stable choice IDs, English, Arabic, and Japanese labels, and the questions the decision model receives.
+- `japanese.py` matches one Japanese spoken request against the active recipe and its aliases, before Jev confirms the audio.
 - `server.py` owns the WebSocket, in-memory order state, voice activity detection, and local model runner.
 - `static/` holds the café UI, translations, microphone pipeline, typefaces, and illustrations.
 - `tests/test_menu.py` covers recipe rules, order state, and the voice decisions the UI depends on.
@@ -13,7 +14,7 @@ Local Jev Cafe is a small voice-ordering experiment. Keep the café runnable on 
 ## Changes that touch orders or voice
 
 - Use the same option IDs for mouse, keyboard, touch, and model decisions. Validate choices against the active recipe and step on the server.
-- Add or revise English and Arabic labels and voice prompts together. Keep right-to-left layout and accessible control names intact.
+- Add or revise English, Arabic, and Japanese labels and voice prompts together. Keep right-to-left layout and accessible control names intact.
 - Keep typed choices available while voice is idle or unavailable. Treat “no clear match” as a normal result and keep the order in place.
 - Produce a waveform from captured samples. Keep microphone audio and orders in memory in the application.
 - When adjusting voice prompts or acceptance thresholds, verify representative spoken positives, confusing near-matches, and refusals in each language with the actual model.

@@ -1,71 +1,74 @@
 from typing import Any
 
-LOCALES = {"en": ("English", "ltr"), "ar": ("العربية", "rtl")}
+LOCALES = {"en": ("English", "ltr"), "ar": ("العربية", "rtl"), "ja": ("日本語", "ltr")}
 STEP_ORDER = ("drink", "temp", "milk")
 
 
-def option(value, en, ar, *, image=None, voice_en=None, voice_ar=None):
+def option(value, en, ar, ja, *, image=None, voice_en=None, voice_ar=None, voice_ja=None):
     return {
         "id": value,
-        "label": {"en": en, "ar": ar},
+        "label": {"en": en, "ar": ar, "ja": ja},
         "image": image,
-        "voice": {"en": voice_en or en, "ar": voice_ar or ar},
+        "voice": {"en": voice_en or en, "ar": voice_ar or ar, "ja": voice_ja or ja},
     }
 
 
 STEPS = {
     "drink": {
-        "title": {"en": "Coffee", "ar": "القهوة"},
-        "prompt": {"en": "Choose your coffee", "ar": "اختر قهوتك"},
+        "title": {"en": "Coffee", "ar": "القهوة", "ja": "コーヒー"},
+        "prompt": {"en": "Choose your coffee", "ar": "اختر قهوتك", "ja": "コーヒーを選ぶ"},
         "question": {
             "en": "Which coffee did the speaker ask for in English in audio_0?",
             "ar": "ما اسم القهوة التي طلبها المتحدث بالعربية في audio_0؟",
+            "ja": "audio_0で話者が注文したコーヒーはどれですか？",
         },
         "options": [
-            option("Cappuccino", "Cappuccino", "كابتشينو"),
-            option("Americano", "Americano", "أمريكانو"),
-            option("Latte", "Latte", "لاتيه"),
-            option("Espresso", "Espresso", "إسبريسو"),
-            option("Flat white", "Flat white", "فلات وايت"),
-            option("Mocha", "Mocha", "موكا"),
+            option("Cappuccino", "Cappuccino", "كابتشينو", "カプチーノ"),
+            option("Americano", "Americano", "أمريكانو", "アメリカーノ", voice_ja="アメリカーノ、カフェアメリカーノ"),
+            option("Latte", "Latte", "لاتيه", "カフェラテ", voice_ja="カフェラテ、ラテ"),
+            option("Espresso", "Espresso", "إسبريسو", "エスプレッソ"),
+            option("Flat white", "Flat white", "فلات وايت", "フラットホワイト"),
+            option("Mocha", "Mocha", "موكا", "カフェモカ", voice_ja="カフェモカ、モカ"),
         ],
     },
     "temp": {
-        "title": {"en": "Temperature", "ar": "الحرارة"},
-        "prompt": {"en": "Hot or iced?", "ar": "ساخنة أم مثلجة؟"},
+        "title": {"en": "Temperature", "ar": "الحرارة", "ja": "温度"},
+        "prompt": {"en": "Hot or iced?", "ar": "ساخنة أم مثلجة؟", "ja": "ホットとアイス、どちらにしますか？"},
         "question": {
             "en": "Which serving temperature did the speaker ask for in English in audio_0?",
             "ar": "هل طلب المتحدث القهوة ساخنة أم باردة في audio_0؟",
+            "ja": "audio_0でコーヒーはホットとアイスのどちらで注文しましたか？",
         },
         "options": [
-            option("Hot", "Hot", "ساخنة", voice_en="Hot or warm coffee", voice_ar="قال ساخن أو ساخنة أو حار أو حارة"),
-            option("Iced", "Iced", "مثلجة", voice_en="Iced or cold coffee", voice_ar="قال مثلج أو مثلجة أو بارد أو باردة أو مع الثلج"),
+            option("Hot", "Hot", "ساخنة", "ホット", voice_ja="ホット、温かい、暖かい、あたたかい", voice_en="Hot or warm coffee", voice_ar="قال ساخن أو ساخنة أو حار أو حارة"),
+            option("Iced", "Iced", "مثلجة", "アイス", voice_ja="アイス、冷たい、冷やした、氷入り", voice_en="Iced or cold coffee", voice_ar="قال مثلج أو مثلجة أو بارد أو باردة أو مع الثلج"),
         ],
     },
     "milk": {
-        "title": {"en": "Milk", "ar": "الحليب"},
-        "prompt": {"en": "Choose your milk", "ar": "اختر نوع الحليب"},
+        "title": {"en": "Milk", "ar": "الحليب", "ja": "ミルク"},
+        "prompt": {"en": "Choose your milk", "ar": "اختر نوع الحليب", "ja": "ミルクを選ぶ"},
         "question": {
             "en": "Which milk option did the speaker explicitly request in English in audio_0?",
             "ar": "ما خيار الحليب الذي طلبه المتحدث بوضوح بالعربية في audio_0؟",
+            "ja": "audio_0で話者が指定したミルクはどれですか？",
         },
         "options": [
-            option("No milk", "No milk", "بدون حليب", voice_en="No milk, black, or plain",
+            option("No milk", "No milk", "بدون حليب", "ミルクなし", voice_ja="ミルクなし、牛乳なし、ブラック", voice_en="No milk, black, or plain",
                    voice_ar="بدون حليب، بلا حليب، أو قهوة سادة"),
-            option("Whole milk", "Whole milk", "حليب كامل الدسم", image="milk-whole",
+            option("Whole milk", "Whole milk", "حليب كامل الدسم", "普通の牛乳", voice_ja="普通の牛乳、牛乳、全乳、成分無調整牛乳", image="milk-whole",
                    voice_en="Whole milk, regular milk, or full-fat milk",
                    voice_ar="حليب كامل الدسم، حليب عادي"),
-            option("Skim milk", "Skim milk", "حليب خالي الدسم", image="milk-skim",
+            option("Skim milk", "Skim milk", "حليب خالي الدسم", "無脂肪乳", voice_ja="無脂肪乳、無脂肪の牛乳、スキムミルク", image="milk-skim",
                    voice_en="Skim, fat-free, or nonfat dairy milk", voice_ar="حليب خالي الدسم أو منزوع الدسم"),
-            option("Lactose-free milk", "Lactose-free milk", "حليب خالٍ من اللاكتوز", image="milk-lactose-free",
+            option("Lactose-free milk", "Lactose-free milk", "حليب خالٍ من اللاكتوز", "乳糖不使用の牛乳", voice_ja="乳糖不使用の牛乳、乳糖ゼロ、乳糖ゼロの牛乳、ラクトースフリー、乳糖なし", image="milk-lactose-free",
                    voice_en="Lactose-free dairy milk or lactose-free", voice_ar="حليب خالٍ من اللاكتوز أو بدون لاكتوز"),
-            option("Oat milk", "Oat milk", "حليب الشوفان", image="milk-oat",
+            option("Oat milk", "Oat milk", "حليب الشوفان", "オーツミルク", voice_ja="オーツミルク、オートミルク、オーツ麦", image="milk-oat",
                    voice_en="Oat milk or oats", voice_ar="حليب الشوفان أو شوفان"),
-            option("Soy milk", "Soy milk", "حليب الصويا", image="milk-soy",
+            option("Soy milk", "Soy milk", "حليب الصويا", "豆乳", voice_ja="豆乳、ソイミルク、ソイ", image="milk-soy",
                    voice_en="Soy milk, soya milk, or soy", voice_ar="حليب الصويا أو صويا"),
-            option("Almond milk", "Almond milk", "حليب اللوز", image="milk-almond",
+            option("Almond milk", "Almond milk", "حليب اللوز", "アーモンドミルク", voice_ja="アーモンドミルク、アーモンド", image="milk-almond",
                    voice_en="Almond milk or almond", voice_ar="حليب اللوز أو لوز"),
-            option("Coconut milk", "Coconut milk", "حليب جوز الهند", image="milk-coconut",
+            option("Coconut milk", "Coconut milk", "حليب جوز الهند", "ココナッツミルク", voice_ja="ココナッツミルク、ココナツミルク", image="milk-coconut",
                    voice_en="Coconut milk or coconut", voice_ar="حليب جوز الهند أو جوز الهند"),
         ],
     },
@@ -103,6 +106,11 @@ VOICE_COMMANDS = {
         "back": ("ارجع", "المتحدث يقول بوضوح تراجع أو ارجع أو رجوع أو الخطوة السابقة"),
         "new_cup": ("حضّر كوبًا آخر", "يطلب بوضوح تحضير كوب آخر أو فنجان آخر، أو بدء طلب جديد، أو البدء من جديد."),
         "other": ("غير متعلق", "صمت أو ضوضاء أو كلام لا يطلب أحد الخيارات المتاحة"),
+    },
+    "ja": {
+        "back": ("戻る", "戻る、戻って、前に戻る、前に戻って、前の画面に戻る、前の画面に戻って、やり直す"),
+        "new_cup": ("もう一杯作る", "もう一杯作る、もう一杯作って、もう一杯、もう1杯、新しい注文、別のコーヒーを作りたい"),
+        "other": ("その他", "別の話題、飲み物や材料の拒否、選んでいない、無音や雑音"),
     },
 }
 

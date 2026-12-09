@@ -49,7 +49,7 @@ async def replay(port: int, language: str) -> None:
 
 
 async def main(port: int) -> None:
-    for language in ("en", "ar"):
+    for language in ("en", "ar", "ja"):
         await replay(port, language)
 
 
